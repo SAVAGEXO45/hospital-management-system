@@ -7,7 +7,7 @@
 @if($role === 'administrator')<a class="btn secondary" href="{{ route('invoices.create',['patient_id'=>$patient->id]) }}">Create invoice</a>@endif
 </div></header>
 <div class="cards two"><article class="card card-content"><h2>Patient information</h2>
-<dl class="detail-grid"><div><dt>Date of birth</dt><dd>{{ $patient->birth_date }}</dd></div><div><dt>Gender</dt><dd>{{ $patient->gender }}</dd></div>
+<dl class="detail-grid"><div><dt>Date of birth</dt><dd><time datetime="{{ $patient->birth_date }}">{{ $patient->birth_date }}</time></dd></div><div><dt>Gender</dt><dd>{{ $patient->gender }}</dd></div>
 <div><dt>Phone</dt><dd>{{ $patient->phone }}</dd></div><div><dt>Email</dt><dd>{{ $patient->email ?: '—' }}</dd></div>
 <div><dt>Address</dt><dd>{{ $patient->address }}</dd></div><div><dt>Emergency contact</dt><dd>{{ $patient->emergency_contact ?: '—' }}</dd></div>
 @if($clinical || $role === 'patient')<div><dt>Blood group</dt><dd>{{ $patient->blood_group ?: 'Unrecorded' }}</dd></div>@endif</dl>
@@ -21,7 +21,7 @@
 <div class="form-grid"><label>Initial password<input type="password" name="password" minlength="12" autocomplete="new-password" required></label><label>Confirm password<input type="password" name="password_confirmation" minlength="12" autocomplete="new-password" required></label></div>
 <button class="btn primary">Link account</button></form></details>@endif
 </article>
-@if($role !== 'nurse')<article class="card card-content"><h2>Appointment history</h2><ul class="row-list">@forelse($appointments as $appointment)<li><a href="{{ route('appointments.show',$appointment) }}">{{ $appointment->starts_at->format('j M Y, H:i') }}</a> · {{ $appointment->doctor->user->name }} <span class="badge {{ $appointment->status }}">{{ $appointment->status }}</span></li>@empty<li>No appointments on record.</li>@endforelse</ul>{{ $appointments->links('shared.pagination') }}</article>@endif
+@if($role !== 'nurse')<article class="card card-content"><h2>Appointment history</h2><ul class="row-list">@forelse($appointments as $appointment)<li><a href="{{ route('appointments.show',$appointment) }}"><x-hospital-time :value="$appointment->starts_at" /></a> · {{ $appointment->doctor->user->name }} <span class="badge {{ $appointment->status }}">{{ $appointment->status }}</span></li>@empty<li>No appointments on record.</li>@endforelse</ul>{{ $appointments->links('shared.pagination') }}</article>@endif
 @if($clinical)
 <article class="card card-content"><h2>Medical history</h2><p class="preserve">{{ $patient->medical_history ?: 'No clinical history has been recorded.' }}</p>
 @if($role === 'doctor')<form class="stack" method="POST" action="{{ route('patients.history',$patient) }}">@csrf @method('PATCH')

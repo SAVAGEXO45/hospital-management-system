@@ -14,10 +14,12 @@ class Scheduling
 {
     public function slots(Doctor $doctor, string $day): array
     {
-        $date = CarbonImmutable::createFromFormat('!Y-m-d', $day);
+        $now = now()->toImmutable();
+        $today = $now->startOfDay();
+        $date = CarbonImmutable::createFromFormat('!Y-m-d', $day, $now->getTimezone());
         $schedule = $doctor->schedules()->where('weekday', $date->dayOfWeekIso)->first();
         $horizon = (int) (Hospital::settings()['booking_days'] ?? 60);
-        if (! $schedule || $date->lt(today()) || $date->gt(today()->addDays($horizon)) || ! $doctor->user->active) {
+        if (! $schedule || $date->lt($today) || $date->gt($today->addDays($horizon)) || ! $doctor->user->active) {
             return [];
         }
         $taken = $doctor->appointments()->whereBetween('reserved_at', [$date, $date->endOfDay()])
@@ -25,7 +27,7 @@ class Scheduling
         $end = $date->setTimeFromTimeString($schedule->closes_at);
         $slots = [];
         for ($start = $date->setTimeFromTimeString($schedule->opens_at); $start->addMinutes(30)->lte($end); $start = $start->addMinutes(30)) {
-            if ($start->isFuture() && ! $taken->has($start->toDateTimeString())) {
+            if ($start->gt($now) && ! $taken->has($start->toDateTimeString())) {
                 $slots[] = $start->format('H:i');
             }
         }

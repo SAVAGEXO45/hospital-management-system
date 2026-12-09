@@ -1,3 +1,52 @@
+document.querySelectorAll('[data-hospital-clock]').forEach((clock) => {
+    const serverTime = Date.parse(clock.dateTime);
+    if (!Number.isFinite(serverTime)) return;
+
+    const pageTime = performance.now();
+    const options = { timeZone: clock.dataset.hospitalClock };
+    const date = new Intl.DateTimeFormat('en-GB', { ...options, weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+    const time = new Intl.DateTimeFormat('en-NG', {
+        ...options, hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23', timeZoneName: 'short',
+    });
+    const calendar = new Intl.DateTimeFormat('en-GB', { ...options, year: 'numeric', month: '2-digit', day: '2-digit' });
+    const limits = document.querySelectorAll('[data-clock-min-days], [data-clock-max-days]');
+    let calendarDay;
+
+    const tick = () => {
+        const now = new Date(serverTime + performance.now() - pageTime);
+        clock.dateTime = now.toISOString();
+        clock.textContent = `${date.format(now)} · ${time.format(now)}`;
+        const parts = Object.fromEntries(calendar.formatToParts(now).map(({ type, value }) => [type, value]));
+        const day = `${parts.year}-${parts.month}-${parts.day}`;
+        if (day === calendarDay) return;
+
+        const offset = (days) => {
+            const limit = new Date(`${day}T00:00:00Z`);
+            limit.setUTCDate(limit.getUTCDate() + Number(days));
+            return limit.toISOString().slice(0, 10);
+        };
+        limits.forEach((input) => {
+            if (input.dataset.clockMinDays !== undefined) input.min = offset(input.dataset.clockMinDays);
+            if (input.dataset.clockMaxDays !== undefined) input.max = offset(input.dataset.clockMaxDays);
+            if (calendarDay && input.matches('[data-date]') && input.value && !input.validity.valid) {
+                input.dispatchEvent(new Event('input'));
+            }
+        });
+        calendarDay = day;
+    };
+    tick();
+    setInterval(tick, 1000);
+    document.addEventListener('visibilitychange', tick);
+});
+
+document.querySelectorAll('[data-report-range]').forEach((form) => {
+    const from = form.elements.from;
+    const to = form.elements.to;
+    const update = () => { to.min = from.value; };
+    from.addEventListener('input', update);
+    update();
+});
+
 document.querySelectorAll('[data-menu]').forEach((button) => {
     const navigation = document.getElementById(button.getAttribute('aria-controls'));
     const label = button.querySelector('[data-menu-label]');
@@ -49,15 +98,23 @@ document.querySelectorAll('[data-booking]').forEach((form) => {
         const endpoint = doctor?.selectedOptions[0]?.dataset.slots || form.dataset.slots;
         time.replaceChildren(new Option('Choose a time', ''));
         time.disabled = true;
+        if (doctor && doctors.length === 0) {
+            status.textContent = 'No doctors are currently available for booking.';
+            return;
+        }
         if (!endpoint || !date.value) {
-            status.textContent = 'Choose a doctor and date to see available times.';
+            status.textContent = doctor ? 'Choose a doctor and date to see available times.' : 'Choose a date to see available times.';
+            return;
+        }
+        if (!date.validity.valid) {
+            status.textContent = 'Choose an appointment date within the booking window.';
             return;
         }
         const controller = new AbortController();
         pending = controller;
         status.textContent = 'Checking available times…';
         try {
-            const url = new URL(endpoint);
+            const url = new URL(endpoint, window.location.href);
             url.searchParams.set('date', date.value);
             const response = await fetch(url, { signal: controller.signal, headers: { Accept: 'application/json' } });
             if (!response.ok) throw new Error('Availability request failed');
@@ -65,7 +122,7 @@ document.querySelectorAll('[data-booking]').forEach((form) => {
             if (controller.signal.aborted) return;
             slots.forEach((slot) => time.add(new Option(slot, slot)));
             time.disabled = slots.length === 0;
-            status.textContent = slots.length ? 'Available times in the hospital’s local time zone.' : 'No appointments are available on this date.';
+            status.textContent = slots.length ? `Available times (${form.dataset.timezone}).` : 'No appointments are available on this date.';
             if (slots.includes(selected)) time.value = selected;
             selected = '';
         } catch (error) {
@@ -80,6 +137,7 @@ document.querySelectorAll('[data-booking]').forEach((form) => {
             const options = { department: department?.value, doctor: doctor?.value, date: date.value, time: time.value };
             Object.entries(options).forEach(([key, value]) => {
                 if (value) url.searchParams.set(key, value);
+                else url.searchParams.delete(key);
             });
             link.href = url.href;
         });

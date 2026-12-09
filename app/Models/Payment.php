@@ -10,6 +10,11 @@ class Payment extends Model
 
     protected $hidden = ['checkout_url'];
 
+    protected function casts(): array
+    {
+        return ['verified_at' => 'datetime'];
+    }
+
     public function invoice()
     {
         return $this->belongsTo(Invoice::class);

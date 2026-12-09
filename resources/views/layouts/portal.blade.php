@@ -26,7 +26,7 @@
         <span class="sidebar-label">Account</span><a href="{{ route('account') }}">Account settings</a><a href="{{ route('home') }}">Public website</a>
     </nav>
 </aside><div class="portal-body">
-    <header class="portal-top"><span class="portal-context">Hospital management</span>
+    <header class="portal-top"><x-hospital-clock />
         <div class="user-tools"><a class="notification" href="{{ route('notifications') }}" aria-label="Notifications, {{ $unread = $actor->unreadNotifications()->count() }} unread">
             <x-icon name="bell"/><span>{{ $unread }}</span></a>
             <span class="user-name">{{ $actor->name }}</span><form method="POST" action="{{ route('logout') }}">@csrf<button class="btn secondary small">Sign out</button></form>

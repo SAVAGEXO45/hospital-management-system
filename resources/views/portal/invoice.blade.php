@@ -3,9 +3,9 @@
 @section('content')
 @php($role = auth()->user()->role)
 @php($balance = max(0,$invoice->total_minor-$invoice->paid_minor))
-<header class="portal-heading"><div><h1>Invoice {{ $invoice->number }}</h1><p>{{ $invoice->patient->name }} · {{ $invoice->patient->number }} · Due {{ $invoice->due_date }}</p></div><button class="btn secondary" type="button" data-print>Print invoice</button></header>
+<header class="portal-heading"><div><h1>Invoice {{ $invoice->number }}</h1><p>{{ $invoice->patient->name }} · {{ $invoice->patient->number }} · Due <time datetime="{{ $invoice->due_date }}">{{ $invoice->due_date }}</time></p></div><button class="btn secondary" type="button" data-print>Print invoice</button></header>
 <article class="card card-content"><h2>{{ \App\Support\Hospital::settings()['name'] ?? 'Hospital & Patient Care' }}</h2>
-<p><span class="badge {{ $invoice->status }}">{{ ucfirst($invoice->status) }}</span></p>
+<p><span class="badge {{ $invoice->status }}">{{ ucfirst($invoice->status) }}</span> · Issued <x-hospital-time :value="$invoice->created_at" /></p>
 <div class="table-wrap"><table><thead><tr><th>Description</th><th>Quantity</th><th>Unit charge</th><th>Line total</th></tr></thead><tbody>
 @foreach($invoice->items as $item)<tr><td>{{ $item->description }}</td><td>{{ $item->quantity }}</td><td>{{ \App\Support\Hospital::money($item->unit_minor) }}</td><td>{{ \App\Support\Hospital::money($item->quantity*$item->unit_minor) }}</td></tr>@endforeach
 </tbody></table></div>

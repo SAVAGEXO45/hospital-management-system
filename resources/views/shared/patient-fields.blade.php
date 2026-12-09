@@ -6,7 +6,7 @@
     <x-form-field name="phone" label="Phone number" type="tel" :value="old('phone', $patient->phone ?? '')"
         autocomplete="tel" required />
     <x-form-field name="birth_date" label="Date of birth" type="date" :value="old('birth_date', $patient->birth_date ?? '')"
-        :max="today()->toDateString()" required :readonly="$contactOnly ?? false" />
+        :max="today()->toDateString()" data-clock-max-days="0" required :readonly="$contactOnly ?? false" />
     @if($contactOnly ?? false)
         <input type="hidden" name="gender" value="{{ $patient->gender }}">
     @else

@@ -14,6 +14,7 @@
 <div class="utility"><div class="wrap utility-inner">
     <a href="{{ route('site.emergency') }}"><span aria-hidden="true">✚</span> Emergency information</a>
     <span>{{ $brand['hours'] ?? 'Plan your hospital visit' }}</span>
+    <x-hospital-clock />
 </div></div>
 <header class="site-header">
     <div class="wrap site-nav">

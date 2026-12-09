@@ -20,8 +20,9 @@ class ReportController extends Controller
             'report' => 'nullable|in:registrations,appointments,doctors,departments,revenue,outstanding,payments',
             'format' => 'nullable|in:csv',
         ]);
-        $from = $filters['from'] ?? today()->subDays(30)->toDateString();
-        $to = $filters['to'] ?? today()->toDateString();
+        $today = today()->toImmutable();
+        $from = $filters['from'] ?? $today->subDays(30)->toDateString();
+        $to = $filters['to'] ?? $today->toDateString();
         $range = [$from.' 00:00:00', $to.' 23:59:59'];
         $report = $filters['report'] ?? 'appointments';
         [$columns, $rows] = match ($report) {
@@ -43,7 +44,7 @@ class ReportController extends Controller
                 ->whereColumn('total_minor', '>', 'paid_minor')->orderBy('due_date')->get()
                 ->map(fn ($row) => [$row->number, Hospital::money($row->total_minor - $row->paid_minor), $row->due_date])],
             'payments' => [['Reference', 'Amount NGN', 'Method', 'Verified at'], Payment::where('status', 'verified')->whereBetween('verified_at', $range)
-                ->latest('verified_at')->get()->map(fn ($row) => [$row->reference, Hospital::money($row->amount_minor), $row->provider, $row->verified_at])],
+                ->latest('verified_at')->get()->map(fn ($row) => [$row->reference, Hospital::money($row->amount_minor), $row->provider, $row->verified_at?->toDateTimeString()])],
         };
         if (($filters['format'] ?? null) === 'csv') {
             return response()->streamDownload(function () use ($columns, $rows) {

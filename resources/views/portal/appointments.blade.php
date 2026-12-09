@@ -9,7 +9,7 @@
 <button class="btn secondary">Filter</button><a href="{{ route('appointments.index') }}">Clear</a></form>
 <div class="card table-wrap"><table><thead><tr><th>Date and time</th><th>Patient</th><th>Doctor</th><th>Department</th><th>Status</th><th>Visit</th></tr></thead>
 <tbody>@forelse($appointments as $appointment)<tr>
-<td>{{ $appointment->starts_at->format('j M Y · H:i') }}</td><td>{{ $appointment->patient->name }}</td><td>{{ $appointment->doctor->user->name }}</td><td>{{ $appointment->department->name }}</td>
+<td><x-hospital-time :value="$appointment->starts_at" /></td><td>{{ $appointment->patient->name }}</td><td>{{ $appointment->doctor->user->name }}</td><td>{{ $appointment->department->name }}</td>
 <td><span class="badge {{ $appointment->status }}">{{ ucfirst($appointment->status) }}</span></td><td><a href="{{ route('appointments.show',$appointment) }}">Open appointment</a></td></tr>
 @empty<tr><td colspan="6">No appointments match these filters.</td></tr>@endforelse</tbody></table></div>
 {{ $appointments->links('shared.pagination') }}

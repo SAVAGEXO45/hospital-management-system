@@ -221,6 +221,32 @@ class HospitalWorkflowTest extends TestCase
         $this->assertDatabaseCount('nursing_notes', 1);
     }
 
+    public function test_hospital_dates_follow_lagos_at_midnight_and_expired_slots_are_hidden(): void
+    {
+        $this->travelTo(\Carbon\Carbon::parse('2026-12-06 23:15:00', 'UTC'));
+        $doctor = $this->doctor();
+        $doctor->schedules()->update(['opens_at' => '00:00', 'closes_at' => '01:00']);
+
+        $this->get(route('booking'))->assertOk()
+            ->assertSee('data-hospital-clock="Africa/Lagos"', false)
+            ->assertSee('datetime="2026-12-07T00:15:00+01:00"', false)
+            ->assertSee('min="2026-12-07" max="2027-02-05"', false);
+        $this->getJson(route('slots', ['doctor' => $doctor, 'date' => '2026-12-07']))
+            ->assertExactJson(['00:30']);
+        $this->getJson(route('slots', ['doctor' => $doctor, 'date' => '2026-12-06']))
+            ->assertExactJson([]);
+
+        $appointment = $this->appointment($doctor, $this->patient());
+        $this->actingAs(User::factory()->create(['role' => 'administrator']))
+            ->get(route('appointments.show', $appointment))->assertOk()
+            ->assertSee('datetime="2026-12-07T07:00:00+01:00"', false)
+            ->assertSee('min="2026-12-07" max="2027-02-05"', false);
+        $this->get(route('reports', ['report' => 'registrations', 'from' => '2026-12-07', 'to' => '2026-12-07']))
+            ->assertOk()->assertViewHas('rows', fn ($rows) => $rows->all() === [['2026-12-07', 1]]);
+        $this->getJson(route('reports', ['from' => '2026-12-08', 'to' => '2026-12-07']))
+            ->assertUnprocessable()->assertJsonValidationErrors('to');
+    }
+
     public function test_invoice_creation_offline_receipts_and_payment_verification(): void
     {
         config(['hospital.paystack_key' => 'sk_test_fixture']);
@@ -237,7 +263,8 @@ class HospitalWorkflowTest extends TestCase
         $this->post(route('payments.offline', $invoice), ['amount' => '500.00', 'reference' => 'CASH-ONE', 'provider' => 'cash'])
             ->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame(50000, $invoice->fresh()->paid_minor);
-        $this->get(route('payments.receipt', Payment::firstOrFail()))->assertOk();
+        $this->get(route('payments.receipt', Payment::firstOrFail()))->assertOk()
+            ->assertSee('datetime="2026-12-07T08:00:00+01:00"', false);
         Http::fake([
             'api.paystack.co/transaction/initialize' => Http::response(['status' => true, 'data' => ['authorization_url' => 'https://checkout.paystack.com/test-token']]),
             'api.paystack.co/transaction/verify/*' => function ($request) {
